@@ -3,6 +3,8 @@
 > See exactly why your development machine exposes a service — and safely fix it.
 
 [![CI](https://github.com/DhyaanKanoja11/Lantern/actions/workflows/ci.yml/badge.svg)](https://github.com/DhyaanKanoja11/Lantern/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/DhyaanKanoja11/Lantern/branch/main/graph/badge.svg)](https://codecov.io/gh/DhyaanKanoja11/Lantern)
+[![Go Reference](https://pkg.go.dev/badge/github.com/DhyaanKanoja11/Lantern.svg)](https://pkg.go.dev/github.com/DhyaanKanoja11/Lantern)
 [![Release](https://img.shields.io/github/v/release/DhyaanKanoja11/Lantern?color=blue)](https://github.com/DhyaanKanoja11/Lantern/releases)
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Lantern%20Action-blue.svg?logo=github)](https://github.com/marketplace/actions/lantern-security-scan)
 [![Go Version](https://img.shields.io/badge/go-1.22+-00ADD8.svg)](go.mod)

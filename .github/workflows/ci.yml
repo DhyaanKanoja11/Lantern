@@ -128,3 +128,11 @@ jobs:
           echo "- **Total Coverage**: \`$COVERAGE\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Race Detector**: Enabled" >> $GITHUB_STEP_SUMMARY
           echo "- **OS / Architecture**: \`${{ matrix.os }} / Go ${{ matrix.go-version }}\`" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.go-version == '1.23'
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.out
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
