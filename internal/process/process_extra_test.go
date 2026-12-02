@@ -6,7 +6,7 @@ func TestNewDefaultInspectorAndLinuxInspector(t *testing.T) {
 	if NewDefaultInspector() == nil {
 		t.Fatal("expected non-nil NewDefaultInspector()")
 	}
-	if NewLinuxInspector() == nil {
+	if NewLinuxInspector("/proc") == nil {
 		t.Fatal("expected non-nil NewLinuxInspector()")
 	}
 }
