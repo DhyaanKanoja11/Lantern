@@ -122,3 +122,42 @@ jobs:
             --version "${{ github.ref_name }}" \
             --checksums dist/checksums.txt \
             --token "${{ secrets.TAP_GITHUB_TOKEN || secrets.RELEASE_PAT }}"
+
+      - name: Publish APT Repository to gh-pages
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev apt-utils
+
+          mkdir -p apt-repo
+          cp dist/*.deb apt-repo/
+
+          cd apt-repo
+          dpkg-scanpackages --multiversion . > Packages
+          gzip -k -f Packages
+          apt-ftparchive release . > Release
+
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+            gpg --batch --yes --passphrase "$GPG_PASSPHRASE" -abs -u "$KEY_ID" -o Release.gpg Release
+            gpg --batch --yes --passphrase "$GPG_PASSPHRASE" --clearsign -u "$KEY_ID" -o InRelease Release
+            gpg --armor --export "$KEY_ID" > KEY.gpg
+          fi
+          cd ..
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages || true
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf . || true
+          fi
+          cp -f apt-repo/* .
+          git add *.deb Packages Packages.gz Release Release.gpg InRelease KEY.gpg 2>/dev/null || git add *.deb Packages Packages.gz Release
+          git commit -m "apt: publish ${{ github.ref_name }}" || echo "No APT changes to commit"
+          git push origin gh-pages
