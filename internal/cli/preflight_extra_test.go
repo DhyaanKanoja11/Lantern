@@ -57,3 +57,15 @@ func TestRenderPreflightReport(t *testing.T) {
 		t.Errorf("expected [OK] in output, got:\n%s", buf.String())
 	}
 }
+
+func TestExecuteHelp(t *testing.T) {
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetArgs([]string{"--help"})
+	if err := Execute(); err != nil {
+		t.Fatalf("Execute(--help) error = %v", err)
+	}
+	if !strings.Contains(buf.String(), "Lantern") {
+		t.Errorf("expected help output to contain Lantern, got:\n%s", buf.String())
+	}
+}
