@@ -1,0 +1,30 @@
+Package: lantern
+Version: 0.5.1
+Architecture: arm64
+Maintainer: Dhyaan Kanoja <https://github.com/DhyaanKanoja11>
+Installed-Size: 3611
+Filename: ./lantern_0.5.1_linux_arm64.deb
+Size: 1470608
+MD5sum: 0c603bda76647c863d6f77c6346b595d
+SHA1: 8d1651460d3c049c70d55214bd1ea59ca66be2e2
+SHA256: 10a64322016583f8da106af7f8e4b4194fabde404cfb010cb1587f54faf220a4
+Section: utils
+Priority: optional
+Homepage: https://github.com/DhyaanKanoja11/Lantern
+Description: Local-first developer security tool explaining service exposure causality
+
+Package: lantern
+Version: 0.5.1
+Architecture: amd64
+Maintainer: Dhyaan Kanoja <https://github.com/DhyaanKanoja11>
+Installed-Size: 3647
+Filename: ./lantern_0.5.1_linux_amd64.deb
+Size: 1594224
+MD5sum: 227b0ee5be07ad6a2d82f562bbdedb66
+SHA1: bac7a5e85a52ce8c53bdbc35bb19f8be3248467a
+SHA256: 15f2c18046ff7ce623edb93ca090150177ec44e369e7f2d2fa4a22a23f61bdc0
+Section: utils
+Priority: optional
+Homepage: https://github.com/DhyaanKanoja11/Lantern
+Description: Local-first developer security tool explaining service exposure causality
+
