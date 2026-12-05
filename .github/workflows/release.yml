@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish APT repo for (e.g. v0.6.0-beta.1)'
+        required: true
+        type: string
 
 concurrency:
   group: release
@@ -16,6 +22,7 @@ permissions:
 jobs:
   pre-release-gate:
     name: Pre-Release Quality Gate
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -61,6 +68,7 @@ jobs:
   release:
     name: Build & Publish Release
     needs: pre-release-gate
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -148,16 +156,68 @@ jobs:
           fi
           cd ..
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages || true
+          WT_DIR=$(mktemp -d)
           if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
-            git checkout -B gh-pages origin/gh-pages
+            git worktree add -B gh-pages "$WT_DIR" origin/gh-pages
           else
-            git checkout --orphan gh-pages
-            git rm -rf . || true
+            git worktree add --orphan -b gh-pages "$WT_DIR"
           fi
-          cp -f apt-repo/* .
-          git add *.deb Packages Packages.gz Release Release.gpg InRelease KEY.gpg 2>/dev/null || git add *.deb Packages Packages.gz Release
-          git commit -m "apt: publish ${{ github.ref_name }}" || echo "No APT changes to commit"
-          git push origin gh-pages
+          cp -f apt-repo/* "$WT_DIR"/
+          git -C "$WT_DIR" config user.name "github-actions[bot]"
+          git -C "$WT_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WT_DIR" add *.deb Packages Packages.gz Release Release.gpg InRelease KEY.gpg 2>/dev/null || git -C "$WT_DIR" add *.deb Packages Packages.gz Release
+          git -C "$WT_DIR" commit -m "apt: publish ${{ github.ref_name }}" || echo "No APT changes to commit"
+          git -C "$WT_DIR" push origin gh-pages
+          git worktree remove --force "$WT_DIR"
+
+  publish-apt-dispatch:
+    name: Publish APT Repository (Manual Dispatch)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download .deb Assets and Publish APT to gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev apt-utils
+
+          mkdir -p apt-repo
+          gh release download "$TAG" --repo "${{ github.repository }}" -p "*.deb" -D apt-repo
+
+          cd apt-repo
+          dpkg-scanpackages --multiversion . > Packages
+          gzip -k -f Packages
+          apt-ftparchive release . > Release
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+            gpg --batch --yes --passphrase "$GPG_PASSPHRASE" -abs -u "$KEY_ID" -o Release.gpg Release
+            gpg --batch --yes --passphrase "$GPG_PASSPHRASE" --clearsign -u "$KEY_ID" -o InRelease Release
+            gpg --armor --export "$KEY_ID" > KEY.gpg
+          fi
+          cd ..
+
+          git fetch origin gh-pages || true
+          WT_DIR=$(mktemp -d)
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git worktree add -B gh-pages "$WT_DIR" origin/gh-pages
+          else
+            git worktree add --orphan -b gh-pages "$WT_DIR"
+          fi
+          cp -f apt-repo/* "$WT_DIR"/
+          git -C "$WT_DIR" config user.name "github-actions[bot]"
+          git -C "$WT_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WT_DIR" add *.deb Packages Packages.gz Release Release.gpg InRelease KEY.gpg 2>/dev/null || git -C "$WT_DIR" add *.deb Packages Packages.gz Release
+          git -C "$WT_DIR" commit -m "apt: publish $TAG" || echo "No APT changes to commit"
+          git -C "$WT_DIR" push origin gh-pages
+          git worktree remove --force "$WT_DIR"
