@@ -18,6 +18,8 @@ import (
 var (
 	dryRunFlag    bool
 	diffFlag      bool
+	yesFlag       bool
+	rollbackFlag  string
 	fixAnalyzer   exposure.Analyzer      = exposure.NewDefaultAnalyzer()
 	fixRemediator remediation.Remediator = remediation.NewDefaultRemediator()
 	fixOS                                = func() string { return runtime.GOOS }
@@ -27,8 +29,41 @@ var (
 var fixCmd = &cobra.Command{
 	Use:   "fix <port>",
 	Short: "Apply automated remediation to a supported exposure",
-	Args:  cobra.ExactArgs(1),
+	Args:  cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if rollbackFlag != "" {
+			prev, err := exposure.RollbackIntentRemediation(rollbackFlag, "", false)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), "Lantern Rollback")
+			fmt.Fprintf(cmd.OutOrStdout(), "Backup: %s\nTarget: %s\n\n", prev.BackupPath, prev.TargetPath)
+			if dryRunFlag {
+				fmt.Fprintln(cmd.OutOrStdout(), "Dry-run mode: no changes will be made.")
+				return nil
+			}
+			approved := yesFlag
+			if !approved {
+				fmt.Fprint(cmd.OutOrStdout(), "Restore backup? [y/N]: ")
+				reader := bufio.NewReader(cmd.InOrStdin())
+				answer, _ := reader.ReadString('\n')
+				answer = strings.TrimSpace(answer)
+				approved = strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes")
+			}
+			if !approved {
+				fmt.Fprintln(cmd.OutOrStdout(), "Rollback cancelled. No changes made.")
+				return nil
+			}
+			res, err := exposure.RollbackIntentRemediation(rollbackFlag, "", true)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "Rollback applied (verified=%v): %s\n", res.RestoredVerified, res.TargetPath)
+			return nil
+		}
+		if len(args) != 1 {
+			return fmt.Errorf("accepts 1 arg(s), received %d", len(args))
+		}
 		portVal, err := strconv.ParseUint(args[0], 10, 32)
 		if err != nil {
 			return fmt.Errorf("invalid port number %q: must be an integer between 1 and 65535", args[0])
@@ -132,16 +167,18 @@ var fixCmd = &cobra.Command{
 				return nil
 			}
 
-			fmt.Fprintln(cmd.OutOrStdout(), "A backup will be created before modification.")
-			fmt.Fprint(cmd.OutOrStdout(), "\nApply this change? [y/N]: ")
+			if !yesFlag {
+				fmt.Fprintln(cmd.OutOrStdout(), "A backup will be created before modification.")
+				fmt.Fprint(cmd.OutOrStdout(), "\nApply this change? [y/N]: ")
 
-			reader := bufio.NewReader(cmd.InOrStdin())
-			answer, _ := reader.ReadString('\n')
-			answer = strings.TrimSpace(answer)
+				reader := bufio.NewReader(cmd.InOrStdin())
+				answer, _ := reader.ReadString('\n')
+				answer = strings.TrimSpace(answer)
 
-			if !strings.EqualFold(answer, "y") && !strings.EqualFold(answer, "yes") {
-				fmt.Fprintln(cmd.OutOrStdout(), "Operation cancelled. No changes made.")
-				return nil
+				if !strings.EqualFold(answer, "y") && !strings.EqualFold(answer, "yes") {
+					fmt.Fprintln(cmd.OutOrStdout(), "Operation cancelled. No changes made.")
+					return nil
+				}
 			}
 
 			res, err := remediator.Apply(cmd.Context(), plan)
@@ -184,4 +221,6 @@ var fixCmd = &cobra.Command{
 func init() {
 	fixCmd.Flags().BoolVar(&dryRunFlag, "dry-run", false, "Preview planned remediation without modifying files")
 	fixCmd.Flags().BoolVar(&diffFlag, "diff", false, "Output unified git diff for automated patching without modifying files")
+	fixCmd.Flags().BoolVar(&yesFlag, "yes", false, "Explicitly approve applying the planned remediation or rollback non-interactively")
+	fixCmd.Flags().StringVar(&rollbackFlag, "rollback", "", "Restore a verified backup file created by Lantern")
 }
