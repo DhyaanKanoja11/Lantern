@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/selfhoster-exposure-intent ]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -136,3 +136,28 @@ jobs:
           files: ./coverage.out
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  integration-test:
+    name: Docker Integration (ubuntu-latest, Go 1.27)
+    needs: lint-and-hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache: true
+
+      - name: Verify Docker Engine and Compose
+        run: |
+          docker info >/dev/null
+          docker compose version
+
+      - name: Run Opt-in Docker Integration Tests
+        env:
+          LANTERN_REQUIRE_DOCKER: '1'
+        run: go test -v -tags=integration ./internal/integration/...

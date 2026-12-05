@@ -30,6 +30,7 @@ type ExposureSummary struct {
 
 // ScanReport encapsulates discovery summaries and environment diagnostic notices for `lantern scan`.
 type ScanReport struct {
-	Summaries []ExposureSummary `json:"summaries"`
-	Notices   []string          `json:"notices,omitempty"`
+	Summaries      []ExposureSummary `json:"summaries"`
+	Notices        []string          `json:"notices,omitempty"`
+	IntentFindings []IntentFinding   `json:"intent_findings,omitempty"`
 }
