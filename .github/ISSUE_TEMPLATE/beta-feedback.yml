@@ -1,0 +1,26 @@
+name: Beta Feedback
+description: Report a bug, false positive, or UX issue from the Lantern public beta
+title: "[Beta] "
+labels: ["beta-feedback"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `lantern doctor`
+      render: shell
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened vs. what you expected?
+    validations:
+      required: true

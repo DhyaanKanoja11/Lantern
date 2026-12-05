@@ -1,0 +1,15 @@
+version: 1
+
+policy:
+  fail_on_wildcard: true
+
+services:
+  postgres:
+    match:
+      service: postgres
+    expected_exposure: container-only
+
+  jellyfin:
+    match:
+      service: jellyfin
+    expected_exposure: lan

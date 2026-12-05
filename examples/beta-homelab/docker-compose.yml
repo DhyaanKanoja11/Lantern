@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: beta-test-only-change-me
+    # Intentionally no host ports: container-only
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    ports:
+      - "0.0.0.0:8096:8096" # Triggers DRIFT against lan-only intent
