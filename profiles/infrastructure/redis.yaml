@@ -1,0 +1,18 @@
+version: 1
+id: redis
+name: Redis
+category: infrastructure
+aliases: [valkey]
+docs_url: https://redis.io/docs/
+images:
+  - redis
+  - docker.io/library/redis
+compose_service_names: [redis, cache]
+ports:
+  - port: 6379
+    protocol: tcp
+    description: Redis RESP protocol
+role: In-memory data store and cache
+suggested_exposure: container-only
+deployment_exceptions: Keep internal to the Compose network unless remote clients require authenticated TLS/VPN access.
+last_verified: "2026-12-05"

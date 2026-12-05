@@ -1,0 +1,23 @@
+version: 1
+id: adguard-home
+name: AdGuard Home
+category: networking
+aliases: [adguard]
+docs_url: https://github.com/AdguardTeam/AdGuardHome/wiki
+images:
+  - adguard/adguardhome
+compose_service_names: [adguardhome, adguard]
+ports:
+  - port: 53
+    protocol: tcp
+    description: DNS (TCP)
+  - port: 53
+    protocol: udp
+    description: DNS (UDP)
+  - port: 3000
+    protocol: tcp
+    description: Initial setup web UI
+role: Network-wide DNS ad/tracker blocker
+suggested_exposure: lan
+deployment_exceptions: DNS port 53 is intended for LAN/VPN clients, not public internet (open resolver risk).
+last_verified: "2026-12-05"

@@ -1,0 +1,17 @@
+version: 1
+id: grafana
+name: Grafana
+category: monitoring
+docs_url: https://grafana.com/docs/
+images:
+  - grafana/grafana
+  - grafana/grafana-oss
+compose_service_names: [grafana]
+ports:
+  - port: 3000
+    protocol: tcp
+    description: Grafana web UI
+role: Observability and metrics dashboard
+suggested_exposure: localhost
+deployment_exceptions: Commonly bound to localhost or VPN/LAN for internal monitoring.
+last_verified: "2026-12-05"

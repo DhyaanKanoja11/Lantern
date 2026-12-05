@@ -1,0 +1,23 @@
+version: 1
+id: syncthing
+name: Syncthing
+category: productivity
+docs_url: https://docs.syncthing.net/
+images:
+  - syncthing/syncthing
+  - lscr.io/linuxserver/syncthing
+compose_service_names: [syncthing]
+ports:
+  - port: 8384
+    protocol: tcp
+    description: Web GUI
+  - port: 22000
+    protocol: tcp
+    description: Sync protocol (TCP)
+  - port: 22000
+    protocol: udp
+    description: Sync protocol (QUIC/UDP)
+role: Continuous file synchronization
+suggested_exposure: lan
+deployment_exceptions: Web GUI (8384) is typically localhost or LAN/VPN-only; sync port 22000 may be LAN or public.
+last_verified: "2026-12-05"

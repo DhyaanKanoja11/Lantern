@@ -1,0 +1,20 @@
+version: 1
+id: jellyfin
+name: Jellyfin
+category: media
+docs_url: https://jellyfin.org/docs/
+images:
+  - jellyfin/jellyfin
+  - lscr.io/linuxserver/jellyfin
+compose_service_names: [jellyfin]
+ports:
+  - port: 8096
+    protocol: tcp
+    description: HTTP web UI and streaming
+  - port: 8920
+    protocol: tcp
+    description: HTTPS web UI
+role: Media server
+suggested_exposure: lan
+deployment_exceptions: Commonly LAN-only or placed behind a reverse proxy for public access.
+last_verified: "2026-12-05"

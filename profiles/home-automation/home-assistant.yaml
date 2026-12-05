@@ -1,0 +1,18 @@
+version: 1
+id: home-assistant
+name: Home Assistant
+category: home-automation
+aliases: [hass, homeassistant]
+docs_url: https://www.home-assistant.io/docs/
+images:
+  - ghcr.io/home-assistant/home-assistant
+  - homeassistant/home-assistant
+compose_service_names: [homeassistant, home-assistant]
+ports:
+  - port: 8123
+    protocol: tcp
+    description: Home Assistant web UI and API
+role: Home automation platform
+suggested_exposure: lan
+deployment_exceptions: Often runs with host networking for mDNS/discovery; may be LAN-only, VPN-only, or behind a reverse proxy.
+last_verified: "2026-12-05"

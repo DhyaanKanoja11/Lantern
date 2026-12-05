@@ -1,0 +1,23 @@
+version: 1
+id: caddy
+name: Caddy
+category: networking
+docs_url: https://caddyserver.com/docs/
+images:
+  - caddy
+  - docker.io/library/caddy
+compose_service_names: [caddy, proxy]
+ports:
+  - port: 80
+    protocol: tcp
+    description: HTTP (ACME & redirect)
+  - port: 443
+    protocol: tcp
+    description: HTTPS reverse proxy
+  - port: 443
+    protocol: udp
+    description: HTTP/3 (QUIC)
+role: Reverse proxy and automatic HTTPS server
+suggested_exposure: public
+deployment_exceptions: Admin API (2019/tcp) should remain container-only or localhost.
+last_verified: "2026-12-05"

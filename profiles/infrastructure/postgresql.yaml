@@ -1,0 +1,18 @@
+version: 1
+id: postgresql
+name: PostgreSQL
+category: infrastructure
+aliases: [postgres, pg]
+docs_url: https://www.postgresql.org/docs/
+images:
+  - postgres
+  - docker.io/library/postgres
+compose_service_names: [postgres, db, database]
+ports:
+  - port: 5432
+    protocol: tcp
+    description: PostgreSQL client protocol
+role: Relational database server
+suggested_exposure: container-only
+deployment_exceptions: Bind to 127.0.0.1 only when local host tools require direct access.
+last_verified: "2026-12-05"

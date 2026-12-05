@@ -1,0 +1,18 @@
+version: 1
+id: mariadb
+name: MariaDB
+category: infrastructure
+aliases: [mysql]
+docs_url: https://mariadb.com/kb/en/documentation/
+images:
+  - mariadb
+  - lscr.io/linuxserver/mariadb
+compose_service_names: [mariadb, db]
+ports:
+  - port: 3306
+    protocol: tcp
+    description: MariaDB/MySQL client protocol
+role: Relational database server
+suggested_exposure: container-only
+deployment_exceptions: Bind to 127.0.0.1 only for local administration.
+last_verified: "2026-12-05"

@@ -1,0 +1,16 @@
+version: 1
+id: prometheus
+name: Prometheus
+category: monitoring
+docs_url: https://prometheus.io/docs/
+images:
+  - prom/prometheus
+compose_service_names: [prometheus]
+ports:
+  - port: 9090
+    protocol: tcp
+    description: Prometheus web UI and HTTP API
+role: Time-series metrics scraper and database
+suggested_exposure: container-only
+deployment_exceptions: Bind to 127.0.0.1 only when querying the Prometheus UI directly from the host.
+last_verified: "2026-12-05"

@@ -1,0 +1,17 @@
+version: 1
+id: nextcloud
+name: Nextcloud
+category: productivity
+docs_url: https://docs.nextcloud.com/
+images:
+  - nextcloud
+  - lscr.io/linuxserver/nextcloud
+compose_service_names: [nextcloud]
+ports:
+  - port: 80
+    protocol: tcp
+    description: HTTP web interface
+role: Self-hosted file sync and collaboration platform
+suggested_exposure: lan
+deployment_exceptions: Frequently placed behind a TLS reverse proxy for public or VPN access.
+last_verified: "2026-12-05"

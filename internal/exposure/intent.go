@@ -8,6 +8,7 @@ import (
 
 	"github.com/DhyaanKanoja11/Lantern/internal/domain"
 	"github.com/DhyaanKanoja11/Lantern/internal/policy"
+	"github.com/DhyaanKanoja11/Lantern/internal/profiles"
 )
 
 // PolicyAnalyzer is an optional extension of Analyzer that evaluates exposure intent policies.
@@ -36,10 +37,30 @@ func EvaluateIntent(cfg *policy.Config, containers []domain.Container, exposures
 	}
 	sort.Strings(keys)
 
+	appProfiles, _ := profiles.LoadEmbedded()
+
 	var findings []domain.IntentFinding
 	for _, key := range keys {
 		sp := cfg.Services[key]
-		findings = append(findings, EnrichIntentFinding(evaluateServicePolicy(sp, containers, expByContainer)))
+		f := evaluateServicePolicy(sp, containers, expByContainer)
+		if len(appProfiles) > 0 {
+			for _, c := range containers {
+				if c.Labels["com.docker.compose.service"] == sp.Match.Service && (sp.Match.Project == "" || c.Labels["com.docker.compose.project"] == sp.Match.Project) {
+					if prof, reason := profiles.Detect(appProfiles, c); prof != nil {
+						f.Application = &domain.ApplicationInfo{
+							ID:                prof.ID,
+							Name:              prof.Name,
+							Evidence:          reason,
+							SuggestedExposure: prof.SuggestedExposure,
+							DocsURL:           prof.DocsURL,
+							LastVerified:      prof.LastVerified,
+						}
+					}
+					break
+				}
+			}
+		}
+		findings = append(findings, EnrichIntentFinding(f))
 	}
 
 	return findings

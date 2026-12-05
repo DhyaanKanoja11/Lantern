@@ -1,0 +1,17 @@
+version: 1
+id: plex
+name: Plex Media Server
+category: media
+docs_url: https://support.plex.tv/
+images:
+  - plexinc/pms-docker
+  - lscr.io/linuxserver/plex
+compose_service_names: [plex]
+ports:
+  - port: 32400
+    protocol: tcp
+    description: Plex Media Server web and client API
+role: Media server
+suggested_exposure: lan
+deployment_exceptions: Remote Access intentionally publishes port 32400 when enabled by the user.
+last_verified: "2026-12-05"

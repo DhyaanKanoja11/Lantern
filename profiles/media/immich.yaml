@@ -1,0 +1,16 @@
+version: 1
+id: immich
+name: Immich
+category: media
+docs_url: https://immich.app/docs/
+images:
+  - ghcr.io/immich-app/immich-server
+compose_service_names: [immich-server, immich]
+ports:
+  - port: 2283
+    protocol: tcp
+    description: Immich web and mobile API
+role: Self-hosted photo and video management
+suggested_exposure: lan
+deployment_exceptions: Often exposed via VPN or reverse proxy for mobile backup outside the home network.
+last_verified: "2026-12-05"

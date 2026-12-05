@@ -1,0 +1,18 @@
+version: 1
+id: vaultwarden
+name: Vaultwarden
+category: productivity
+aliases: [bitwarden_rs]
+docs_url: https://github.com/dani-garcia/vaultwarden/wiki
+images:
+  - vaultwarden/server
+  - ghcr.io/dani-garcia/vaultwarden
+compose_service_names: [vaultwarden]
+ports:
+  - port: 80
+    protocol: tcp
+    description: HTTP API and web vault
+role: Bitwarden-compatible password manager server
+suggested_exposure: vpn
+deployment_exceptions: Requires HTTPS in browsers (via reverse proxy or VPN); avoid exposing unencrypted HTTP.
+last_verified: "2026-12-05"

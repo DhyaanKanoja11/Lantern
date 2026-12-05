@@ -1,0 +1,23 @@
+version: 1
+id: traefik
+name: Traefik
+category: networking
+docs_url: https://doc.traefik.io/traefik/
+images:
+  - traefik
+  - docker.io/library/traefik
+compose_service_names: [traefik]
+ports:
+  - port: 80
+    protocol: tcp
+    description: HTTP entrypoint
+  - port: 443
+    protocol: tcp
+    description: HTTPS entrypoint
+  - port: 8080
+    protocol: tcp
+    description: Traefik dashboard (when enabled)
+role: Cloud-native reverse proxy and edge router
+suggested_exposure: public
+deployment_exceptions: Dashboard port 8080 should remain localhost or container-only, never public.
+last_verified: "2026-12-05"

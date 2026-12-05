@@ -73,6 +73,9 @@ func RenderIntentFindingsText(w io.Writer, findings []domain.IntentFinding) erro
 		if f.RecommendedAction != "" {
 			fmt.Fprintf(w, "    Recommended action: %s\n", f.RecommendedAction)
 		}
+		if f.Application != nil {
+			fmt.Fprintf(w, "    Application:        %s (suggested: %s, docs: %s)\n", f.Application.Name, f.Application.SuggestedExposure, f.Application.DocsURL)
+		}
 		if f.Limitations != "" {
 			fmt.Fprintf(w, "    Limitations:        %s\n", f.Limitations)
 		}
