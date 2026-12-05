@@ -21,4 +21,9 @@ type IntentFinding struct {
 	Reason               string       `json:"reason"`
 	Evidence             []string     `json:"evidence,omitempty"`
 	ExternalReachability string       `json:"external_reachability,omitempty"`
+	Title                string       `json:"title,omitempty"`
+	WhatHappened         string       `json:"what_happened,omitempty"`
+	WhyItMatters         string       `json:"why_it_matters,omitempty"`
+	RecommendedAction    string       `json:"recommended_action,omitempty"`
+	Limitations          string       `json:"limitations,omitempty"`
 }

@@ -53,13 +53,28 @@ func RenderIntentFindingsText(w io.Writer, findings []domain.IntentFinding) erro
 		if len(f.Ports) > 0 {
 			ports = strings.Join(f.Ports, ", ")
 		}
+		header := target
+		if f.Title != "" {
+			header = f.Title
+		}
 		fmt.Fprintf(w, "  [%s] %s (expected: %s, observed: %s, ports: %s)\n",
-			f.Status, target, f.ExpectedExposure, f.ObservedExposure, ports)
-		if f.Reason != "" {
-			fmt.Fprintf(w, "    Reason: %s\n", f.Reason)
+			f.Status, header, f.ExpectedExposure, f.ObservedExposure, ports)
+		if f.WhatHappened != "" {
+			fmt.Fprintf(w, "    What happened:      %s\n", f.WhatHappened)
+		} else if f.Reason != "" {
+			fmt.Fprintf(w, "    Reason:             %s\n", f.Reason)
+		}
+		if f.WhyItMatters != "" {
+			fmt.Fprintf(w, "    Why it matters:     %s\n", f.WhyItMatters)
 		}
 		if len(f.Evidence) > 0 {
-			fmt.Fprintf(w, "    Evidence: %s\n", strings.Join(f.Evidence, ", "))
+			fmt.Fprintf(w, "    Evidence:           %s\n", strings.Join(f.Evidence, ", "))
+		}
+		if f.RecommendedAction != "" {
+			fmt.Fprintf(w, "    Recommended action: %s\n", f.RecommendedAction)
+		}
+		if f.Limitations != "" {
+			fmt.Fprintf(w, "    Limitations:        %s\n", f.Limitations)
 		}
 	}
 	return nil

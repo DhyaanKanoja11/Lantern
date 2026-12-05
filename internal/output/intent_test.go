@@ -56,7 +56,8 @@ func TestIntentOutputTextAndJSON(t *testing.T) {
 			"[MATCH] infrastructure/postgres",
 			"[DRIFT] jellyfin",
 			"ports: 8096/tcp",
-			"Evidence: docker-compose.yml:14",
+			"Evidence:",
+			"docker-compose.yml:14",
 			"[UNKNOWN] redis",
 			"ports: -",
 		} {

@@ -39,7 +39,7 @@ func EvaluateIntent(cfg *policy.Config, containers []domain.Container, exposures
 	var findings []domain.IntentFinding
 	for _, key := range keys {
 		sp := cfg.Services[key]
-		findings = append(findings, evaluateServicePolicy(sp, containers, expByContainer))
+		findings = append(findings, EnrichIntentFinding(evaluateServicePolicy(sp, containers, expByContainer)))
 	}
 
 	return findings
@@ -213,7 +213,7 @@ func evaluateServicePolicy(sp policy.ServicePolicy, containers []domain.Containe
 		reasonStr = "observed exposure matches declared intent"
 	}
 
-	return domain.IntentFinding{
+	return EnrichIntentFinding(domain.IntentFinding{
 		Service:              sp.Match.Service,
 		Project:              proj,
 		ExpectedExposure:     string(sp.ExpectedExposure),
@@ -223,7 +223,7 @@ func evaluateServicePolicy(sp policy.ServicePolicy, containers []domain.Containe
 		Reason:               reasonStr,
 		Evidence:             evidence,
 		ExternalReachability: extReach,
-	}
+	})
 }
 
 func evaluateSingleExposure(expected policy.ExpectedExposure, exp domain.Exposure) (domain.IntentStatus, string, string) {
