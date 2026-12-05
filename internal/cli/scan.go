@@ -72,15 +72,31 @@ var scanCmd = &cobra.Command{
 			if !ok {
 				textFormatter = output.NewTextFormatter()
 			}
-			return runScanWatch(cmd.Context(), cmd, analyzer, textFormatter, scanInterval, effectiveFail, effectiveIgnore)
+			return runScanWatchWithPolicy(cmd.Context(), cmd, analyzer, textFormatter, cfg, scanInterval, effectiveFail, effectiveIgnore)
 		}
 
-		return runScanOnce(cmd.Context(), cmd, analyzer, formatter, effectiveFail, effectiveIgnore)
+		return runScanOnceWithPolicy(cmd.Context(), cmd, analyzer, formatter, cfg, effectiveFail, effectiveIgnore)
 	},
 }
 
 func runScanOnce(ctx context.Context, cmd *cobra.Command, analyzer exposure.Analyzer, formatter output.Formatter, failOnWildcard bool, ignorePorts []int) error {
-	report, err := analyzer.ScanReport(ctx)
+	return runScanOnceWithPolicy(ctx, cmd, analyzer, formatter, nil, failOnWildcard, ignorePorts)
+}
+
+func runScanOnceWithPolicy(ctx context.Context, cmd *cobra.Command, analyzer exposure.Analyzer, formatter output.Formatter, cfg *policy.Config, failOnWildcard bool, ignorePorts []int) error {
+	var (
+		report *domain.ScanReport
+		err    error
+	)
+	if cfg != nil && len(cfg.Services) > 0 {
+		if pa, ok := analyzer.(exposure.PolicyAnalyzer); ok {
+			report, err = pa.ScanReportWithPolicy(ctx, cfg)
+		} else {
+			report, err = analyzer.ScanReport(ctx)
+		}
+	} else {
+		report, err = analyzer.ScanReport(ctx)
+	}
 	if err != nil {
 		return err
 	}
@@ -95,7 +111,11 @@ func runScanOnce(ctx context.Context, cmd *cobra.Command, analyzer exposure.Anal
 		report.Summaries = filtered
 	}
 
-	if err := formatter.RenderScan(cmd.OutOrStdout(), report.Summaries, report.Notices...); err != nil {
+	if rr, ok := formatter.(output.ReportRenderer); ok && len(report.IntentFindings) > 0 {
+		if err := rr.RenderScanReport(cmd.OutOrStdout(), report); err != nil {
+			return err
+		}
+	} else if err := formatter.RenderScan(cmd.OutOrStdout(), report.Summaries, report.Notices...); err != nil {
 		return err
 	}
 
@@ -179,6 +199,10 @@ func writeGitHubStepSummary(summaries []domain.ExposureSummary, violations []dom
 }
 
 func runScanWatch(ctx context.Context, cmd *cobra.Command, analyzer exposure.Analyzer, formatter *output.TextFormatter, interval time.Duration, failOnWildcard bool, ignorePorts []int) error {
+	return runScanWatchWithPolicy(ctx, cmd, analyzer, formatter, nil, interval, failOnWildcard, ignorePorts)
+}
+
+func runScanWatchWithPolicy(ctx context.Context, cmd *cobra.Command, analyzer exposure.Analyzer, formatter *output.TextFormatter, cfg *policy.Config, interval time.Duration, failOnWildcard bool, ignorePorts []int) error {
 	if interval < 100*time.Millisecond {
 		interval = 100 * time.Millisecond
 	}
@@ -199,13 +223,29 @@ func runScanWatch(ctx context.Context, cmd *cobra.Command, analyzer exposure.Ana
 		fmt.Fprintf(out, "Lantern Watch Mode — Scanning every %s (Ctrl+C to quit)\n", interval)
 		fmt.Fprintf(out, "Last refresh: %s\n\n", nowStr)
 
-		report, err := analyzer.ScanReport(ctx)
+		var (
+			report *domain.ScanReport
+			err    error
+		)
+		if cfg != nil && len(cfg.Services) > 0 {
+			if pa, ok := analyzer.(exposure.PolicyAnalyzer); ok {
+				report, err = pa.ScanReportWithPolicy(ctx, cfg)
+			} else {
+				report, err = analyzer.ScanReport(ctx)
+			}
+		} else {
+			report, err = analyzer.ScanReport(ctx)
+		}
 		if err != nil {
 			fmt.Fprintf(cmd.ErrOrStderr(), "Scan error: %v\n", err)
 			return nil
 		}
 
-		if err := formatter.RenderScan(out, report.Summaries, report.Notices...); err != nil {
+		if len(report.IntentFindings) > 0 {
+			if err := formatter.RenderScanReport(out, report); err != nil {
+				return err
+			}
+		} else if err := formatter.RenderScan(out, report.Summaries, report.Notices...); err != nil {
 			return err
 		}
 

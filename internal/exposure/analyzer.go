@@ -12,6 +12,7 @@ import (
 	"github.com/DhyaanKanoja11/Lantern/internal/domain"
 	"github.com/DhyaanKanoja11/Lantern/internal/explain"
 	"github.com/DhyaanKanoja11/Lantern/internal/network"
+	"github.com/DhyaanKanoja11/Lantern/internal/policy"
 	"github.com/DhyaanKanoja11/Lantern/internal/process"
 )
 
@@ -180,6 +181,15 @@ func (a *DefaultAnalyzer) WhyWithProto(ctx context.Context, port uint16, protoFi
 // ScanReport discovers all listening services, enriches them with process, container,
 // and reachability metadata, and collects platform diagnostic notices.
 func (a *DefaultAnalyzer) ScanReport(ctx context.Context) (*domain.ScanReport, error) {
+	return a.scanReportWithPolicy(ctx, nil)
+}
+
+// ScanReportWithPolicy runs a single-snapshot scan and evaluates service exposure intent when policies are configured.
+func (a *DefaultAnalyzer) ScanReportWithPolicy(ctx context.Context, cfg *policy.Config) (*domain.ScanReport, error) {
+	return a.scanReportWithPolicy(ctx, cfg)
+}
+
+func (a *DefaultAnalyzer) scanReportWithPolicy(ctx context.Context, cfg *policy.Config) (*domain.ScanReport, error) {
 	if a.collector == nil {
 		return nil, errors.New("listener collector unavailable")
 	}
@@ -224,6 +234,8 @@ func (a *DefaultAnalyzer) ScanReport(ctx context.Context) (*domain.ScanReport, e
 	}
 
 	var summaries []domain.ExposureSummary
+	var exposures []domain.Exposure
+	needIntent := cfg != nil && len(cfg.Services) > 0
 	for _, l := range listeners {
 		var proc *domain.Process
 		if l.PID > 0 && a.inspector != nil {
@@ -240,9 +252,11 @@ func (a *DefaultAnalyzer) ScanReport(ctx context.Context) (*domain.ScanReport, e
 		}
 
 		var container *domain.Container
+		var mapping *domain.PortMapping
 		if a.docker != nil && dockerErr == nil {
-			if c, _, err := a.docker.CorrelateListener(ctx, l); err == nil && c != nil {
+			if c, m, err := a.docker.CorrelateListener(ctx, l); err == nil && c != nil {
 				container = c
+				mapping = m
 			}
 		}
 
@@ -263,9 +277,30 @@ func (a *DefaultAnalyzer) ScanReport(ctx context.Context) (*domain.ScanReport, e
 		}
 
 		reachStr := "unknown"
+		var reach domain.Reachability
 		if a.network != nil {
-			r := a.network.ClassifyReachability(l.Address, ifaces)
-			reachStr = formatScanReachability(r)
+			reach = a.network.ClassifyReachability(l.Address, ifaces)
+			reachStr = formatScanReachability(reach)
+		}
+
+		if needIntent {
+			var cfgEvidence *domain.ConfigEvidence
+			if container != nil && a.compose != nil {
+				if ev, err := a.compose.ResolveAttribution(ctx, container, l.Port); err == nil && ev != nil {
+					cfgEvidence = ev
+				}
+			}
+			exposures = append(exposures, domain.Exposure{
+				Port:          l.Port,
+				Protocol:      l.Protocol,
+				BindAddress:   l.Address,
+				Listener:      l,
+				Process:       proc,
+				Container:     container,
+				DockerMapping: mapping,
+				Config:        cfgEvidence,
+				Reachability:  reach,
+			})
 		}
 
 		summaries = append(summaries, domain.ExposureSummary{
@@ -280,9 +315,21 @@ func (a *DefaultAnalyzer) ScanReport(ctx context.Context) (*domain.ScanReport, e
 		})
 	}
 
+	var intentFindings []domain.IntentFinding
+	if needIntent {
+		var containers []domain.Container
+		if a.docker != nil && dockerErr == nil {
+			if cList, err := a.docker.ListContainers(ctx); err == nil {
+				containers = cList
+			}
+		}
+		intentFindings = EvaluateIntent(cfg, containers, exposures)
+	}
+
 	return &domain.ScanReport{
-		Summaries: summaries,
-		Notices:   notices,
+		Summaries:      summaries,
+		Notices:        notices,
+		IntentFindings: intentFindings,
 	}, nil
 }
 
