@@ -22,10 +22,6 @@ builds:
     goarch:
       - amd64
       - arm64
-    ignore:
-      # Windows ARM64 is not a primary target
-      - goos: windows
-        goarch: arm64
     ldflags:
       - -s -w
       - -X github.com/DhyaanKanoja11/Lantern/internal/cli.Version={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }}
